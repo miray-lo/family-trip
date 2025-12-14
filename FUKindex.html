@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>九州快樂自由行 App</title>
+    <style>
+        /* --- 🎨 樣式設計 (CSS) --- */
+        :root {
+            --primary: #f43f5e; /* 玫瑰粉 */
+            --gradient-start: #f43f5e;
+            --gradient-end: #fb923c; /* 橘色 */
+            --bg: #f9fafb;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #9ca3af;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 0;
+            color: var(--text-main);
+            padding-bottom: 80px; /* 避免被底部遮擋 */
+        }
+
+        /* 頂部 Hero 區塊 */
+        .hero {
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            color: white;
+            padding: 30px 20px 40px;
+            border-bottom-left-radius: 40px;
+            border-bottom-right-radius: 40px;
+            box-shadow: 0 10px 25px -5px rgba(244, 63, 94, 0.4);
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+        }
+
+        /* 裝飾圓圈 */
+        .circle { position: absolute; background: white; opacity: 0.1; border-radius: 50%; }
+        .c1 { width: 100px; height: 100px; top: -20px; right: -20px; }
+        .c2 { width: 80px; height: 80px; bottom: -20px; left: -20px; }
+
+        h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: 1px; }
+        .date-badge { 
+            display: inline-flex; align-items: center; gap: 5px;
+            background: rgba(255,255,255,0.2); 
+            padding: 5px 12px; border-radius: 20px; 
+            font-size: 13px; margin-top: 10px; margin-bottom: 20px;
+        }
+
+        /* 倒數計時卡片 */
+        .countdown-card {
+            background: rgba(255,255,255,0.25);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.4);
+            border-radius: 20px;
+            padding: 15px;
+            margin-top: 10px;
+        }
+        .timer-box { display: flex; justify-content: center; gap: 15px; align-items: center; }
+        .time-unit { display: flex; flex-direction: column; align-items: center; }
+        .time-num { font-size: 28px; font-weight: 900; line-height: 1; }
+        .time-label { font-size: 10px; opacity: 0.8; margin-top: 2px; text-transform: uppercase; }
+        .colon { font-size: 20px; font-weight: bold; opacity: 0.6; padding-bottom: 8px; }
+
+        /* 分頁切換按鈕 */
+        .tabs {
+            display: flex; gap: 10px; padding: 0 20px; margin-top: -20px; position: relative; z-index: 10;
+        }
+        .tab-btn {
+            flex: 1; padding: 12px; border: none; border-radius: 12px;
+            font-size: 14px; font-weight: bold; cursor: pointer;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .tab-btn.active { background: #1f2937; color: white; transform: translateY(-2px); }
+        .tab-btn.inactive { background: white; color: #9ca3af; }
+
+        /* 內容區塊 */
+        .content { padding: 20px; animation: fadeIn 0.5s ease; }
+        .hidden { display: none; }
+
+        /* 行程卡片 */
+        .day-scroller {
+            display: flex; overflow-x: auto; gap: 10px; padding-bottom: 15px;
+            scrollbar-width: none; /* Firefox */
+        }
+        .day-scroller::-webkit-scrollbar { display: none; }
+        
+        .day-selector {
+            min-width: 60px; height: 70px;
+            background: white; border: 1px solid #eee;
+            border-radius: 16px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .day-selector.active {
+            background: #1f2937; color: white; transform: scale(1.05); border-color: #1f2937; box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .day-selector span:first-child { font-size: 10px; opacity: 0.7; font-weight: bold; }
+        .day-selector span:last-child { font-size: 20px; font-weight: 900; }
+
+        .itinerary-card {
+            background: white; border-radius: 24px; overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            border: 1px solid #f3f4f6;
+            min-height: 300px;
+        }
+        .card-header { padding: 20px; }
+        .card-header h2 { margin: 5px 0 0; font-size: 22px; }
+        .card-header .tag { font-size: 12px; background: rgba(255,255,255,0.6); padding: 4px 10px; border-radius: 20px; font-weight: bold; }
+        
+        .timeline { padding: 20px; }
+        .event { display: flex; gap: 15px; position: relative; padding-bottom: 30px; }
+        .event:last-child { padding-bottom: 0; }
+        .event::before {
+            content: ''; position: absolute; left: 19px; top: 35px; bottom: 0; width: 2px; background: #f3f4f6;
+        }
+        .event:last-child::before { display: none; }
+        
+        .icon-box {
+            width: 40px; height: 40px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; z-index: 2; border: 3px solid white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            flex-shrink: 0;
+        }
+        .time { font-size: 12px; color: #9ca3af; font-weight: bold; display: block; margin-bottom: 2px; }
+        .desc { font-size: 15px; font-weight: 500; line-height: 1.4; }
+        .highlight { font-weight: bold; font-size: 17px; color: var(--text-main); }
+
+        /* 必買清單樣式 */
+        .checklist-group { background: white; border-radius: 20px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); }
+        .checklist-title { font-size: 18px; font-weight: 800; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+        .check-item {
+            display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px dashed #eee; cursor: pointer;
+        }
+        .check-item:last-child { border-bottom: none; }
+        .checkbox {
+            width: 22px; height: 22px; border-radius: 6px; border: 2px solid #e5e7eb;
+            display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+        }
+        .check-item.checked .checkbox { background: #10b981; border-color: #10b981; }
+        .check-item.checked span { text-decoration: line-through; color: #d1d5db; }
+        .check-item:hover .checkbox { border-color: #d1d5db; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* 顏色主題 class */
+        .theme-pink .card-header { background: #eff6ff; color: #1e40af; }
+        .theme-green .card-header { background: #f0fdf4; color: #166534; }
+        .theme-orange .card-header { background: #fff7ed; color: #9a3412; }
+        .theme-red .card-header { background: #fef2f2; color: #991b1b; }
+        .theme-indigo .card-header { background: #eef2ff; color: #3730a3; }
+        .theme-purple .card-header { background: #fdf4ff; color: #86198f; }
+
+    </style>
+</head>
+<body>
+
+    <div class="hero">
+        <div class="circle c1"></div>
+        <div class="circle c2"></div>
+        <h1>九州快樂自由行 🇯🇵</h1>
+        <div class="date-badge">📅 2026.02.20 - 02.25</div>
+        
+        <div class="countdown-card" id="countdown-box">
+            <div class="timer-box">計算中...</div>
+        </div>
+        <div style="margin-top: 10px; font-size: 12px; opacity: 0.9;">
+            ✈️ TPE 14:45 ➝ FUK
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('itinerary')">📅 每日行程</button>
+        <button class="tab-btn inactive" onclick="switchTab('checklist')">✅ 必吃必買</button>
+    </div>
+
+    <div id="tab-itinerary" class="content">
+        <div class="day-scroller" id="day-buttons">
+            </div>
+
+        <div class="itinerary-card" id="day-card" style="margin-top: 20px;">
+            </div>
+    </div>
+
+    <div id="tab-checklist" class="content hidden">
+        <div class="checklist-group">
+            <div class="checklist-title">🍜 美食攻略</div>
+            <div id="food-list"></div>
+        </div>
+        <div class="checklist-group">
+            <div class="checklist-title">🛍️ 購物清單</div>
+            <div id="shop-list"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. 資料設定區 (想改行程改這裡) ---
+        const FLIGHT_DATE = "2026-02-20T14:45:00"; // 起飛時間
+
+        const itineraryData = [
+            { day: 1, date: "2/20 (五)", title: "飛去福岡 ✈️", desc: "抵達九州，開啟美食之旅", theme: "theme-pink",
+              events: [
+                { time: "14:45", text: "起飛！星宇 JX840 (TPE)", icon: "✈️", highlight: true },
+                { time: "18:00", text: "抵達福岡機場，領行李、買車票", icon: "🧳", highlight: false },
+                { time: "晚餐", text: "Shin Shin 拉麵 (博多必吃)", icon: "🍜", highlight: true },
+                { time: "住宿", text: "福岡市區飯店", icon: "🏨", highlight: false }
+              ]
+            },
+            { day: 2, date: "2/21 (六)", title: "由布院散步 🌿", desc: "享受溫泉小鎮的寧靜與晨霧", theme: "theme-green",
+              events: [
+                { time: "09:00", text: "搭乘由布院之森 (記得劃位)", icon: "🚂", highlight: false },
+                { time: "上午", text: "金鱗湖晨霧 & 湯之坪街道", icon: "📸", highlight: true },
+                { time: "點心", text: "B-speak 蛋糕捲、金賞可樂餅", icon: "🍰", highlight: false },
+                { time: "晚餐", text: "超市大採購 (草莓/熟食趴)", icon: "🍓", highlight: false }
+              ]
+            },
+            { day: 3, date: "2/22 (日)", title: "拜拜 & 買爆 🛍️", desc: "太宰府祈福與天神商圈血拼", theme: "theme-purple",
+              events: [
+                { time: "上午", text: "太宰府天滿宮 (吃梅枝餅)", icon: "⛩️", highlight: false },
+                { time: "下午", text: "天神商圈 瘋狂購物", icon: "💄", highlight: true },
+                { time: "晚餐", text: "人氣燒肉 (滋滋滋~)", icon: "🥩", highlight: false }
+              ]
+            },
+            { day: 4, date: "2/23 (一)", title: "柳川 & 熊本城 🛶", desc: "水都遊船與拜訪熊本部長", theme: "theme-orange",
+              events: [
+                { time: "上午", text: "柳川遊船 + 鰻魚飯", icon: "🛶", highlight: false },
+                { time: "下午", text: "移動去熊本城找部長", icon: "🐻", highlight: true },
+                { time: "晚上", text: "馬肉料理初體驗", icon: "🐴", highlight: false }
+              ]
+            },
+            { day: 5, date: "2/24 (二)", title: "火山大冒險 🌋", desc: "壯觀的阿蘇火山與草原", theme: "theme-red",
+              events: [
+                { time: "全日", text: "阿蘇火山 & 草千里騎馬", icon: "🌋", highlight: true },
+                { time: "晚餐", text: "迴轉壽司 (牛深丸)", icon: "🍣", highlight: false }
+              ]
+            },
+            { day: 6, date: "2/25 (三)", title: "回家囉 🏠", desc: "滿載而歸", theme: "theme-indigo",
+              events: [
+                { time: "上午", text: "機場最後補貨", icon: "🎁", highlight: false },
+                { time: "18:00", text: "回程班機 BR105 (FUK)", icon: "✈️", highlight: true },
+                { time: "End", text: "溫暖的家", icon: "🏠", highlight: false }
+              ]
+            }
+        ];
+
+        const defaultChecklist = [
+            { id: 1, text: "Shin Shin 拉麵", cat: "food", checked: false },
+            { id: 2, text: "梅枝餅 (太宰府)", cat: "food", checked: false },
+            { id: 3, text: "柳川鰻魚飯", cat: "food", checked: false },
+            { id: 4, text: "熊本馬肉料理", cat: "food", checked: false },
+            { id: 5, text: "由布院 B-speak", cat: "food", checked: false },
+            { id: 6, text: "日本草莓", cat: "food", checked: false },
+            { id: 7, text: "天神藥妝", cat: "shop", checked: false },
+            { id: 8, text: "熊本熊周邊", cat: "shop", checked: false },
+            { id: 9, text: "福岡限定點心", cat: "shop", checked: false },
+        ];
+
+        // --- 2. 程式邏輯區 ---
+
+        // 讀取/寫入 LocalStorage
+        let checklistData = JSON.parse(localStorage.getItem("kyushu_checklist")) || defaultChecklist;
+        let currentDayIndex = 0;
+
+        function saveChecklist() {
+            localStorage.setItem("kyushu_checklist", JSON.stringify(checklistData));
+        }
+
+        // 倒數計時
+        function updateTimer() {
+            const now = new Date();
+            const tripDate = new Date(FLIGHT_DATE);
+            const diff = tripDate - now;
+
+            if (diff <= 0) {
+                document.getElementById('countdown-box').innerHTML = "<div class='time-num' style='font-size:20px'>旅程進行中！🎉</div>";
+                return;
+            }
+
+            const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+            const m = Math.floor((diff / 1000 / 60) % 60);
+            const s = Math.floor((diff / 1000) % 60);
+
+            document.getElementById('countdown-box').innerHTML = `
+                <div class="timer-box">
+                    <div class="time-unit"><span class="time-num">${d}</span><span class="time-label">天</span></div>
+                    <div class="colon">:</div>
+                    <div class="time-unit"><span class="time-num">${h.toString().padStart(2,'0')}</span><span class="time-label">時</span></div>
+                    <div class="colon">:</div>
+                    <div class="time-unit"><span class="time-num">${m.toString().padStart(2,'0')}</span><span class="time-label">分</span></div>
+                    <div class="colon">:</div>
+                    <div class="time-unit"><span class="time-num">${s.toString().padStart(2,'0')}</span><span class="time-label">秒</span></div>
+                </div>
+            `;
+        }
+        setInterval(updateTimer, 1000);
+        updateTimer();
+
+        // 渲染行程
+        function renderItinerary() {
+            // 渲染上方按鈕
+            const btnContainer = document.getElementById('day-buttons');
+            btnContainer.innerHTML = itineraryData.map((d, idx) => `
+                <div class="day-selector ${idx === currentDayIndex ? 'active' : ''}" onclick="changeDay(${idx})">
+                    <span>DAY</span>
+                    <span>${d.day}</span>
+                </div>
+            `).join('');
+
+            // 渲染卡片
+            const day = itineraryData[currentDayIndex];
+            const card = document.getElementById('day-card');
+            
+            // 決定卡片顏色主題
+            card.className = `itinerary-card ${day.theme}`;
+
+            card.innerHTML = `
+                <div class="card-header">
+                    <span class="tag">${day.date}</span>
+                    <h2>${day.title}</h2>
+                    <p style="margin:5px 0 0; opacity:0.8; font-size:14px">${day.desc}</p>
+                </div>
+                <div class="timeline">
+                    ${day.events.map(e => `
+                        <div class="event">
+                            <div class="icon-box" style="background:${e.highlight ? '#1f2937' : '#f3f4f6'}; color:${e.highlight ? 'white' : '#6b7280'}">
+                                ${e.icon}
+                            </div>
+                            <div style="flex:1">
+                                <span class="time">${e.time}</span>
+                                <div class="desc ${e.highlight ? 'highlight' : ''}">${e.text}</div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function changeDay(idx) {
+            currentDayIndex = idx;
+            renderItinerary();
+        }
+
+        // 渲染檢查清單
+        function renderChecklist() {
+            const renderGroup = (cat, containerId) => {
+                const items = checklistData.filter(i => i.cat === cat);
+                document.getElementById(containerId).innerHTML = items.map(item => `
+                    <div class="check-item ${item.checked ? 'checked' : ''}" onclick="toggleCheck(${item.id})">
+                        <div class="checkbox">
+                            ${item.checked ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="4"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
+                        </div>
+                        <span>${item.text}</span>
+                    </div>
+                `).join('');
+            };
+            renderGroup('food', 'food-list');
+            renderGroup('shop', 'shop-list');
+        }
+
+        function toggleCheck(id) {
+            const item = checklistData.find(i => i.id === id);
+            if (item) {
+                item.checked = !item.checked;
+                saveChecklist();
+                renderChecklist();
+            }
+        }
+
+        // 切換分頁
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.classList.remove('active', 'inactive');
+                b.classList.add('inactive');
+            });
+            event.target.classList.remove('inactive');
+            event.target.classList.add('active');
+
+            if (tab === 'itinerary') {
+                document.getElementById('tab-itinerary').classList.remove('hidden');
+                document.getElementById('tab-checklist').classList.add('hidden');
+            } else {
+                document.getElementById('tab-itinerary').classList.add('hidden');
+                document.getElementById('tab-checklist').classList.remove('hidden');
+            }
+        }
+
+        // 初始化
+        renderItinerary();
+        renderChecklist();
+
+    </script>
+</body>
+</html>
